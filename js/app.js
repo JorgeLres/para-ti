@@ -37,13 +37,24 @@ function mostrar(nueva) {
 /* Las recetas del jardín. Cada una es una flor distinta.
    Si quieres más lirios, repite los de tipo "lirio" con otros colores. */
 const FLORES = [
+  // Cinco lirios distintos...
   { tipo: "lirio",     petalo: "#ffffff", borde: "#ef7fae", centro: "#f2a71b", halo: "rgba(255,138,180,.5)" },
-  { tipo: "margarita", petalo: "#ff86b8", centro: "#ffd45e",                   halo: "rgba(255,46,136,.45)" },
   { tipo: "lirio",     petalo: "#fbe4f3", borde: "#d0157a", centro: "#f2a71b", halo: "rgba(208,21,122,.42)" },
-  { tipo: "margarita", petalo: "#c9a6ff", centro: "#ffd45e",                   halo: "rgba(139,63,245,.4)" },
   { tipo: "lirio",     petalo: "#f1e8ff", borde: "#7c3aed", centro: "#f2a71b", halo: "rgba(124,58,237,.4)" },
+  { tipo: "lirio",     petalo: "#ffffff", borde: "#ff2e88", centro: "#ffb703", halo: "rgba(255,46,136,.45)" },
+  { tipo: "lirio",     petalo: "#fff4e6", borde: "#e88a3c", centro: "#d0157a", halo: "rgba(232,138,60,.38)" },
+  // ...y tres margaritas para que no sean todas iguales
+  { tipo: "margarita", petalo: "#ff86b8", centro: "#ffd45e",                   halo: "rgba(255,46,136,.45)" },
+  { tipo: "margarita", petalo: "#c9a6ff", centro: "#ffd45e",                   halo: "rgba(139,63,245,.4)" },
   { tipo: "margarita", petalo: "#ffb27a", centro: "#e0117a",                   halo: "rgba(242,167,27,.45)" },
 ];
+
+// Baraja una lista sin tocar la original
+const barajar = (lista) =>
+  lista
+    .map((v) => [Math.random(), v])
+    .sort((a, b) => a[0] - b[0])
+    .map(([, v]) => v);
 
 // Colores para los pétalos que caen y el confeti
 const COLORES_FLOR = ["#ff2e88", "#d0157a", "#8b3ff5", "#f2a71b", "#ff86b8"];
@@ -88,16 +99,31 @@ function svgMargarita({ petalo, centro }) {
 
 function plantarFlores() {
   const jardin = $("flores");
-  const cuantas = window.innerWidth < 600 ? 8 : 13;
+  const estrecha = window.innerWidth < 600;
+  const cuantas = estrecha ? 15 : 22;
+
+  // Repartimos los tipos de flor al azar, pero garantizando que salgan
+  // todos: si dejáramos el tipo al azar puro se repetirían unos y
+  // faltarían otros.
+  const recetas = barajar(
+    Array.from({ length: cuantas }, (_, i) => FLORES[i % FLORES.length])
+  );
+
+  // Cada flor tiene su franja de ancho reservada. Dentro de ella se
+  // coloca al azar. Así se cubre todo el borde sin claros, que es lo
+  // que pasaba repartiéndolas al azar puro: se amontonaban y dejaban
+  // medio jardín vacío.
+  const franja = 100 / cuantas;
 
   for (let i = 0; i < cuantas; i++) {
-    const receta = FLORES[i % FLORES.length];
-    const alto = azar(80, 210);        // largo del tallo
-    const tam = azar(38, 70);          // ancho de la flor
+    const receta = recetas[i];
+    const alto = azar(75, 215);                    // largo del tallo
+    const tam = estrecha ? azar(32, 58) : azar(38, 72);  // ancho de la flor
 
     const flor = document.createElement("div");
     flor.className = "flor";
-    flor.style.left = `${azar(-2, 98)}%`;
+    flor.style.left =
+      `${franja * i + franja / 2 + azar(-franja * 0.4, franja * 0.4)}%`;
     flor.style.width = `${tam}px`;
     // El alto total deja sitio para que la cabeza corone el tallo
     flor.style.height = `${alto + tam / 2}px`;
